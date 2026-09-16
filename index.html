@@ -77,18 +77,6 @@
       { id: "mar3",   date: "Mar 3",  matchup: "LA vs New York",      teams: ["LA","New York"],       type: "neutral", prevId: "mar1",                                 hot: false },
       { id: "mar4",   date: "Mar 4",  matchup: "The Bay vs Jupiter",  teams: ["The Bay","Jupiter"],   type: "neutral", prevId: "mar3",                                 hot: false },
     ];
-    const MATCH_OPTIONS = [
-      { id: "feb23a", label: "Feb 23 · Atlanta vs Boston (Direct 🔥)" },
-      { id: "feb23b", label: "Feb 23 · Atlanta vs LA" },
-      { id: "feb24",  label: "Feb 24 · New York vs The Bay" },
-      { id: "feb25",  label: "Feb 25 · Boston vs New York" },
-      { id: "mar1",   label: "Mar 1 · Jupiter vs Boston" },
-      { id: "mar3",   label: "Mar 3 · LA vs New York" },
-      { id: "mar4",   label: "Mar 4 · The Bay vs Jupiter" },
-      { id: "semi1",  label: "Mar 17 · SF: Atlanta vs LA (Playoff)" },
-      { id: "semi2",  label: "Mar 17 · SF: Jupiter vs Boston (Playoff)" },
-      { id: "finals", label: "Finals Series (Best of 3)" },
-    ];
     const SEMIFINALS = [
       { id: "semi1", date: "Mar 17", time: "6:30 PM ET", matchup: "Atlanta Drive vs Los Angeles GC", teams: ["Atlanta","LA"], type: "stake", betMap: { Atlanta:"Rudy", LA:"Jacki" } },
       { id: "semi2", date: "Mar 17", time: "9:00 PM ET", matchup: "Jupiter Links vs Boston Common", teams: ["Jupiter","Boston"], type: "stake", betMap: { Jupiter:"Rudy", Boston:"Jacki" } },
@@ -134,11 +122,46 @@
       { id: "finals2", label: "Match 2", date: "Dec 23, 7 PM ET" },
       { id: "finals3", label: "Match 3 (if needed)", date: "Dec 23, 9 PM ET" },
     ];
-    const WTGL_ORDER = [...WTGL_REGULAR, ...WTGL_SEMIS].map(m => m.id);
-    const WTGL_MATCH_OPTIONS = [
-      ...WTGL_REGULAR.map(m => ({ id: `wtgl-${m.id}`, label: `WTGL · ${m.date} · ${m.teams.join(" vs ")}` })),
-      ...WTGL_SEMIS.map(m => ({ id: `wtgl-${m.id}`, label: `WTGL · ${m.date} · ${m.label} (Playoff)` })),
-      { id: "wtgl-finals", label: "WTGL · Finals Series (Best of 3)" },
+    const WTGL = {
+      key: "wtgl", title: "WTGL Season 1 · Bet Tracker", wagerPrefix: "WTGL", teams: WTGL_TEAMS,
+      regular: WTGL_REGULAR, regularLabel: "Regular Season · Nov 8 – Dec 15",
+      semis: WTGL_SEMIS, semisLabel: "Playoffs · Semifinals · Dec 20–21",
+      finals: WTGL_FINALS, finalsLabel: "Finals · Best of 3 · Dec 22–23",
+      titleLine: "wins the first WTGL title!",
+    };
+
+    // ── TGL SEASON 3 ──────────────────────────────────────────────────────────
+    // Schedule not released yet; add matches to `regular` (same shape as WTGL_REGULAR) once it's out.
+    const TGL3 = {
+      key: "tgl3", title: "TGL Season 3 · Bet Tracker", wagerPrefix: "TGL S3",
+      teams: [
+        { name: "Atlanta",    full: "Atlanta Drive GC" },
+        { name: "Boston",     full: "Boston Common Golf" },
+        { name: "Jupiter",    full: "Jupiter Links Golf Club" },
+        { name: "LA",         full: "Los Angeles Golf Club" },
+        { name: "Motor City", full: "Motor City Golf Club" },
+        { name: "New York",   full: "New York Golf Club" },
+        { name: "The Bay",    full: "The Bay Golf Club" },
+      ],
+      regular: [], regularLabel: "Regular Season · 2027",
+      scheduleNote: "TGL hasn't released the 2027 schedule yet. Matches will show up here once it's out.",
+      semis: [
+        { id: "semi1", label: "Semifinal 1", date: "TBA" },
+        { id: "semi2", label: "Semifinal 2", date: "TBA" },
+      ],
+      semisLabel: "Playoffs · Semifinals",
+      finals: [
+        { id: "finals1", label: "Match 1", date: "TBA" },
+        { id: "finals2", label: "Match 2", date: "TBA" },
+        { id: "finals3", label: "Match 3 (if needed)", date: "TBA" },
+      ],
+      finalsLabel: "Finals · Best of 3",
+      titleLine: "wins the SoFi Cup!",
+    };
+    const seasonMatchOptions = (c) => [
+      ...c.regular.map(m => ({ id: `${c.key}-${m.id}`, label: `${c.wagerPrefix} · ${m.date} · ${m.teams.join(" vs ")}` })),
+      ...c.semis.map(m => ({ id: `${c.key}-${m.id}`, label: [c.wagerPrefix, m.date !== "TBA" && m.date, `${m.label} (Playoff)`].filter(Boolean).join(" · ") })),
+      { id: `${c.key}-finals`, label: `${c.wagerPrefix} · Finals Series (Best of 3)` },
     ];
 
     const otherPerson = (p) => p === "Rudy" ? "Jacki" : "Rudy";
@@ -315,8 +338,9 @@
       );
     }
 
-    // ── TGL SEASON 2 ──────────────────────────────────────────────────────────
-    function TGLSeason({ header }) {
+    // ── TGL SEASON 2 (ARCHIVE) ────────────────────────────────────────────────
+    function TGLSeason2Archive() {
+      const [open, setOpen] = useState(false);
       const [results, setResults] = useState({});
       const [champion, setChampion] = useState(null);
       const [flash, setFlash] = useState(null);
@@ -442,11 +466,24 @@
       });
       if (champion) pts[champion] += POINTS_CHAMP;
 
+      const winner = pts.Rudy > pts.Jacki ? "Rudy" : pts.Jacki > pts.Rudy ? "Jacki" : null;
+
       return (
         <>
-          <Scoreboard {...header} title="TGL Season 2 · Bet Tracker" pts={pts} wins={wins} subs={{ Rudy: "Atlanta Drive", Jacki: "Boston Common" }} syncStatus={syncStatus} />
+          <SectionLabel>Last Season</SectionLabel>
+          <div style={{ borderRadius: 12, border: `2px solid ${GOLD}66`, background: "#fffdf5", padding: "14px 18px", boxShadow: "0 1px 4px rgba(0,0,0,0.05)", display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 11, letterSpacing: 3, color: GOLD, fontWeight: 800, textTransform: "uppercase" }}>🏆 TGL Season 2 · Final</div>
+              <div style={{ fontSize: 17, fontWeight: 800, marginTop: 4, color: winner ? personClr(winner) : "#222" }}>
+                {syncStatus === "error" ? "Sync error" : syncStatus !== "live" ? "Loading…" : winner ? `${winner} wins` : "Tied"}
+                {syncStatus === "live" && <span style={{ color: "#999", fontWeight: 600, fontSize: 14 }}> · Rudy {pts.Rudy} – Jacki {pts.Jacki}</span>}
+              </div>
+            </div>
+            <button onClick={() => setOpen(!open)} style={undoBtn}>{open ? "Hide" : "Details"}</button>
+          </div>
 
-          <div style={{ maxWidth: 620, margin: "0 auto", padding: "0 14px" }}>
+          {open && (
+          <>
 
             {/* PAST */}
             <SectionLabel>Completed Matches</SectionLabel>
@@ -462,7 +499,7 @@
             </div>
 
             {/* UPCOMING */}
-            <SectionLabel style={{ marginTop: 24 }}>Upcoming Matches</SectionLabel>
+            <SectionLabel style={{ marginTop: 24 }}>Final Stretch</SectionLabel>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {REMAINING.map((r) => {
                 const res = results[r.id];
@@ -660,13 +697,14 @@
               </div>
             </div>
 
-          </div>
+          </>
+          )}
         </>
       );
     }
 
-    // ── WTGL SEASON ───────────────────────────────────────────────────────────
-    function WTGLSeason({ header }) {
+    // ── DRAFT SEASON (WTGL, TGL Season 3) ─────────────────────────────────────
+    function DraftSeason({ header, config, children }) {
       const { currentUser } = header;
       const [results, setResults] = useState({});
       const [draft, setDraft] = useState({});
@@ -680,7 +718,7 @@
           if (!window.__firebaseReady) return;
           dbReady.current = true;
           const db = window.__tglDB, refFn = window.__tglRef, onValue = window.__tglOnValue;
-          unsubscribe = onValue(refFn(db, "wtgl"), (snap) => {
+          unsubscribe = onValue(refFn(db, config.key), (snap) => {
             const val = snap.val() || {};
             setResults(val.results || {});
             setDraft(val.draft || {});
@@ -692,14 +730,14 @@
         return () => { window.removeEventListener("firebaseReady", init); if (unsubscribe) unsubscribe(); };
       }, []);
 
-      const saveResults = (next) => { setResults(next); if (dbReady.current) window.__tglSet(window.__tglRef(window.__tglDB, "wtgl/results"), next); };
-      const saveDraft = (next) => { setDraft(next); if (dbReady.current) window.__tglSet(window.__tglRef(window.__tglDB, "wtgl/draft"), next); };
+      const saveResults = (next) => { setResults(next); if (dbReady.current) window.__tglSet(window.__tglRef(window.__tglDB, `${config.key}/results`), next); };
+      const saveDraft = (next) => { setDraft(next); if (dbReady.current) window.__tglSet(window.__tglRef(window.__tglDB, `${config.key}/draft`), next); };
 
       // Draft
       const picks = draft.picks || {};
       const draftDone = !!(picks.Rudy && picks.Jacki);
       const onClock = draft.firstPick ? [draft.firstPick, otherPerson(draft.firstPick)].find(p => !picks[p]) : null;
-      const teamInfo = (name) => WTGL_TEAMS.find(t => t.name === name);
+      const teamInfo = (name) => config.teams.find(t => t.name === name);
 
       // Results: { [matchId]: { winner, rudyTeam, jackiTeam, firstPick, teams (semis only) } }
       const patch = (id, changes) => {
@@ -727,7 +765,7 @@
       };
 
       const teamsOf = (id) => {
-        const m = WTGL_REGULAR.find(r => r.id === id);
+        const m = config.regular.find(r => r.id === id);
         if (m) return m.teams;
         const t = results[id]?.teams;
         return t && t.length === 2 ? t : null;
@@ -740,15 +778,16 @@
       };
       // Neutral pick: whoever won the previous match picks first; the season opener is chosen by hand.
       const pickerFor = (id) => {
-        const i = WTGL_ORDER.indexOf(id);
-        return results[id]?.firstPick || (i > 0 ? betWinnerOf(WTGL_ORDER[i - 1]) : null);
+        const order = [...config.regular, ...config.semis].map(m => m.id);
+        const i = order.indexOf(id);
+        return results[id]?.firstPick || (i > 0 ? betWinnerOf(order[i - 1]) : null);
       };
 
       // Finals
       const finalsTeams = teamsOf("semi1") && teamsOf("semi2") && results.semi1?.winner && results.semi2?.winner
         ? [results.semi1.winner, results.semi2.winner] : null;
       const finalsMap = finalsTeams && draftDone ? wtglBetMap(finalsTeams, picks, results.finalsAssign) : null;
-      const series = finalsTeams ? Object.fromEntries(finalsTeams.map(t => [t, WTGL_FINALS.filter(f => results[f.id]?.winner === t).length])) : null;
+      const series = finalsTeams ? Object.fromEntries(finalsTeams.map(t => [t, config.finals.filter(f => results[f.id]?.winner === t).length])) : null;
       const seriesWinner = series ? finalsTeams.find(t => series[t] >= 2) || null : null;
       const champ = seriesWinner && finalsMap ? finalsMap[seriesWinner] : null;
 
@@ -757,9 +796,9 @@
       const pts  = { Rudy: 0, Jacki: 0 };
       const score = (w, p) => { if (w) { wins[w]++; pts[w] += p; } };
       const regularPts = (m) => draftDone && wtglBetType(m.teams, picks) === "direct" ? POINTS_DIRECT : POINTS_WIN;
-      WTGL_REGULAR.forEach(m => score(betWinnerOf(m.id), regularPts(m)));
-      WTGL_SEMIS.forEach(m => score(betWinnerOf(m.id), POINTS_SEMI));
-      WTGL_FINALS.forEach(f => score(finalsMap && results[f.id]?.winner ? finalsMap[results[f.id].winner] : null, POINTS_FINAL));
+      config.regular.forEach(m => score(betWinnerOf(m.id), regularPts(m)));
+      config.semis.forEach(m => score(betWinnerOf(m.id), POINTS_SEMI));
+      config.finals.forEach(f => score(finalsMap && results[f.id]?.winner ? finalsMap[results[f.id].winner] : null, POINTS_FINAL));
       if (champ) pts[champ] += POINTS_CHAMP;
 
       const cardStyle = (id, hot) => ({ borderRadius: 12, border: hot ? `2px solid ${GOLD}88` : "1px solid #e0e2e8", background: flash === id ? "#f0f1f4" : hot ? "#fffbf0" : "#fff", padding: "16px 18px", transition: "background 0.2s", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" });
@@ -847,7 +886,7 @@
                   <div style={{ fontSize: 15, color: "#222", fontWeight: 700, marginTop: 4 }}>{teamInfo(picks[p]).full}</div>
                 </div>
               ))}
-              <button onClick={() => { if (window.confirm("Redo the WTGL draft? Match results stay, but who gets the points may change.")) saveDraft({}); }} style={undoBtn}>↩</button>
+              <button onClick={() => { if (window.confirm("Redo the draft? Match results stay, but who gets the points may change.")) saveDraft({}); }} style={undoBtn}>↩</button>
             </div>
           );
         }
@@ -869,7 +908,7 @@
                 </div>
                 {currentUser !== onClock && <div style={{ ...waitTxt, marginBottom: 12 }}>Waiting for {onClock} to pick… (sharing a phone? tap "switch" up top)</div>}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {WTGL_TEAMS.map(t => {
+                  {config.teams.map(t => {
                     const takenBy = wtglOwner(t.name, picks);
                     const disabled = !!takenBy || currentUser !== onClock;
                     const clr = personClr(takenBy);
@@ -879,7 +918,7 @@
                           <span style={{ fontSize: 15, fontWeight: 700, color: takenBy ? clr : "#222" }}>{t.full}</span>
                           {takenBy && <span style={{ fontSize: 12, fontWeight: 800, color: clr }}>{takenBy}</span>}
                         </div>
-                        <div style={{ fontSize: 12, color: "#999", marginTop: 3 }}>{t.roster}</div>
+                        {t.roster && <div style={{ fontSize: 12, color: "#999", marginTop: 3 }}>{t.roster}</div>}
                       </button>
                     );
                   })}
@@ -892,20 +931,25 @@
 
       return (
         <>
-          <Scoreboard {...header} title="WTGL Season 1 · Bet Tracker" pts={pts} wins={wins}
+          <Scoreboard {...header} title={config.title} pts={pts} wins={wins}
             subs={{ Rudy: picks.Rudy ? teamInfo(picks.Rudy).full : "Drafting…", Jacki: picks.Jacki ? teamInfo(picks.Jacki).full : "Drafting…" }}
             syncStatus={syncStatus} />
 
           <div style={{ maxWidth: 620, margin: "0 auto", padding: "0 14px" }}>
 
+            {children}
+
             {/* DRAFT */}
-            <SectionLabel>Team Draft</SectionLabel>
+            <SectionLabel style={children ? { marginTop: 24 } : undefined}>Team Draft</SectionLabel>
             {renderDraft()}
 
             {/* REGULAR SEASON */}
-            <SectionLabel style={{ marginTop: 24 }}>Regular Season · Nov 8 – Dec 15</SectionLabel>
+            <SectionLabel style={{ marginTop: 24 }}>{config.regularLabel}</SectionLabel>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {WTGL_REGULAR.map((m, i) => {
+              {config.regular.length === 0 && (
+                <div style={{ borderRadius: 12, border: "1px dashed #e0e2e8", padding: "28px 18px", textAlign: "center", color: "#bbb", fontSize: 14 }}>📅 {config.scheduleNote}</div>
+              )}
+              {config.regular.map((m, i) => {
                 const type = draftDone ? wtglBetType(m.teams, picks) : null;
                 return (
                   <div key={m.id} style={cardStyle(m.id, type === "direct")}>
@@ -917,12 +961,12 @@
             </div>
 
             {/* PLAYOFFS - SEMIFINALS */}
-            <SectionLabel style={{ marginTop: 24 }}>Playoffs · Semifinals · Dec 20–21</SectionLabel>
+            <SectionLabel style={{ marginTop: 24 }}>{config.semisLabel}</SectionLabel>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {WTGL_SEMIS.map(s => {
+              {config.semis.map(s => {
                 const teams = teamsOf(s.id);
                 const chosen = results[s.id]?.teams || [];
-                const takenElsewhere = results[WTGL_SEMIS.find(x => x.id !== s.id).id]?.teams || [];
+                const takenElsewhere = results[config.semis.find(x => x.id !== s.id).id]?.teams || [];
                 const type = teams && draftDone ? wtglBetType(teams, picks) : null;
                 const sub = (
                   <>
@@ -937,7 +981,7 @@
                       <>
                         <div style={{ fontSize: 13, color: "#888", marginBottom: 10 }}>Who's playing? Tap two teams.</div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                          {WTGL_TEAMS.map(t => {
+                          {config.teams.map(t => {
                             const isSel = chosen.includes(t.name);
                             const disabled = takenElsewhere.includes(t.name);
                             return <button key={t.name} disabled={disabled} onClick={() => toggleSemiTeam(s.id, t.name)} style={{ padding: "9px 14px", borderRadius: 20, fontFamily: "inherit", fontSize: 14, fontWeight: isSel ? 700 : 500, border: isSel ? `2px solid ${GOLD}` : "2px solid #ddd", background: isSel ? `${GOLD}18` : "#fafbfc", color: isSel ? GOLD : "#666", opacity: disabled ? 0.35 : 1, cursor: disabled ? "default" : "pointer" }}>{isSel ? "✓ " : ""}{t.name}</button>;
@@ -951,7 +995,7 @@
             </div>
 
             {/* PLAYOFFS - FINALS */}
-            <SectionLabel style={{ marginTop: 24 }}>Finals · Best of 3 · Dec 22–23</SectionLabel>
+            <SectionLabel style={{ marginTop: 24 }}>{config.finalsLabel}</SectionLabel>
             {!finalsTeams ? (
               <div style={{ borderRadius: 12, border: "1px dashed #e0e2e8", padding: "28px 18px", textAlign: "center", color: "#ccc", fontSize: 14 }}>
                 Waiting for both semifinals to complete…
@@ -969,12 +1013,12 @@
 
                 {seriesWinner && (
                   <div style={{ textAlign: "center", padding: "14px", marginBottom: 14, borderRadius: 10, background: `${GOLD}18`, border: `2px solid ${GOLD}66` }}>
-                    <div style={{ fontSize: 20, fontWeight: 900, color: GOLD }}>{seriesWinner} wins the first WTGL title!</div>
+                    <div style={{ fontSize: 20, fontWeight: 900, color: GOLD }}>{seriesWinner} {config.titleLine}</div>
                   </div>
                 )}
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {WTGL_FINALS.map((f, idx) => {
+                  {config.finals.map((f, idx) => {
                     const needMatch3 = series[finalsTeams[0]] === 1 && series[finalsTeams[1]] === 1;
                     if (idx === 2 && !needMatch3 && !results.finals3) return null;
                     const selWinner = results[f.id]?.winner;
@@ -1072,7 +1116,9 @@
 
       return (
         <div style={{ minHeight: "100vh", paddingBottom: 80 }}>
-          {league === "tgl" ? <TGLSeason header={header} /> : <WTGLSeason header={header} />}
+          {league === "tgl"
+            ? <DraftSeason key="tgl3" header={header} config={TGL3}><TGLSeason2Archive /></DraftSeason>
+            : <DraftSeason key="wtgl" header={header} config={WTGL} />}
 
           <div style={{ maxWidth: 620, margin: "0 auto", padding: "0 14px" }}>
             {/* ── SIDE WAGERS ── */}
@@ -1092,7 +1138,7 @@
 
             {showWagerForm && (
               <div style={{ marginBottom: 12 }}>
-                <WagerForm currentUser={currentUser} matchOptions={league === "tgl" ? MATCH_OPTIONS : WTGL_MATCH_OPTIONS} onSubmit={proposeWager} onCancel={() => setShowWagerForm(false)} />
+                <WagerForm currentUser={currentUser} matchOptions={seasonMatchOptions(league === "tgl" ? TGL3 : WTGL)} onSubmit={proposeWager} onCancel={() => setShowWagerForm(false)} />
               </div>
             )}
 
