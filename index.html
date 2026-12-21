@@ -240,7 +240,7 @@
             </div>
           </div>
           <div style={{ marginBottom: 18 }}>
-            <label style={lbl}>If I'm wrong, I owe {opponent}:</label>
+            <label style={lbl}>Wager</label>
             <textarea value={terms} onChange={e => setTerms(e.target.value)} placeholder='e.g. "dinner", "bragging rights for a month", "$20"…' rows={2} style={{ ...inp, resize: "vertical" }} />
           </div>
           <div style={{ display: "flex", gap: 10 }}>
@@ -283,7 +283,7 @@
           </div>
           <div style={{ background: "#f8f9fb", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 14, color: "#444", lineHeight: 1.5 }}>
             <span style={{ color: propClr, fontWeight: 700 }}>{wager.proposedBy}</span> picks <span style={{ color: pickClr, fontWeight: 700 }}>{wager.predictedWinner}</span> to win.
-            {" "}If wrong, {wager.proposedBy} owes: <em style={{ color: "#333" }}>"{wager.terms}"</em>
+            {" "}Wager: <em style={{ color: "#333" }}>"{wager.terms}"</em>
           </div>
 
           {wager.status === "pending" && isRecipient && (
