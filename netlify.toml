@@ -4,3 +4,10 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# tglbets.afternoongolfclub.com is the address to use; send the netlify.app one there.
+[[redirects]]
+  from = "https://tgl-bets.netlify.app/*"
+  to = "https://tglbets.afternoongolfclub.com/:splat"
+  status = 301
+  force = true
