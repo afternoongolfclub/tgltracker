@@ -131,7 +131,22 @@
     };
 
     // ── TGL SEASON 3 ──────────────────────────────────────────────────────────
-    // Schedule not released yet; add matches to `regular` (same shape as WTGL_REGULAR) once it's out.
+    const TGL3_REGULAR = [
+      { id: "dec27a", date: "Dec 27", time: "1:00 PM ET",  teams: ["Boston","Motor City"] },
+      { id: "dec27b", date: "Dec 27", time: "3:00 PM ET",  teams: ["Jupiter","LA"] },
+      { id: "jan3",   date: "Jan 3",  time: "1:00 PM ET",  teams: ["The Bay","New York"] },
+      { id: "jan5",   date: "Jan 5",  time: "9:00 PM ET",  teams: ["Atlanta","The Bay"] },
+      { id: "jan9",   date: "Jan 9",  time: "12:00 PM ET", teams: ["New York","Atlanta"] },
+      { id: "jan10",  date: "Jan 10", time: "4:00 PM ET",  teams: ["Motor City","Jupiter"] },
+      { id: "jan12",  date: "Jan 12", time: "7:00 PM ET",  teams: ["Jupiter","Boston"] },
+      { id: "jan17a", date: "Jan 17", time: "Time TBD",    teams: ["The Bay","Motor City"] },
+      { id: "jan17b", date: "Jan 17", time: "Time TBD",    teams: ["LA","New York"] },
+      { id: "jan31",  date: "Jan 31", time: "7:00 PM ET",  teams: ["Atlanta","Boston"] },
+      { id: "feb9",   date: "Feb 9",  time: "9:00 PM ET",  teams: ["New York","Jupiter"] },
+      { id: "feb22",  date: "Feb 22", time: "8:00 PM ET",  teams: ["Motor City","LA"] },
+      { id: "feb23a", date: "Feb 23", time: "5:00 PM ET",  teams: ["Boston","The Bay"] },
+      { id: "feb23b", date: "Feb 23", time: "7:00 PM ET",  teams: ["LA","Atlanta"] },
+    ];
     const TGL3 = {
       key: "tgl3", title: "TGL Season 3 · Bet Tracker", wagerPrefix: "TGL S3",
       teams: [
@@ -143,24 +158,26 @@
         { name: "New York",   full: "New York Golf Club" },
         { name: "The Bay",    full: "The Bay Golf Club" },
       ],
-      regular: [], regularLabel: "Regular Season · 2027",
-      scheduleNote: "TGL hasn't released the 2027 schedule yet. Matches will show up here once it's out.",
+      regular: TGL3_REGULAR, regularLabel: "Regular Season · Dec 27 – Feb 23",
+      // New for 2027: the No. 4 and No. 5 seeds play in for the last semifinal spot.
+      playin: [{ id: "playin", label: "Play-In · No. 4 vs No. 5", date: "Mar 1", time: "7:00 PM ET" }],
+      playinLabel: "Playoffs · Play-In · Mar 1",
       semis: [
-        { id: "semi1", label: "Semifinal 1", date: "TBA" },
-        { id: "semi2", label: "Semifinal 2", date: "TBA" },
+        { id: "semi1", label: "Semifinal 1", date: "Mar 16", time: "7:00 PM ET" },
+        { id: "semi2", label: "Semifinal 2", date: "Mar 16", time: "9:00 PM ET" },
       ],
-      semisLabel: "Playoffs · Semifinals",
+      semisLabel: "Playoffs · Semifinals · Mar 16",
       finals: [
-        { id: "finals1", label: "Match 1", date: "TBA" },
-        { id: "finals2", label: "Match 2", date: "TBA" },
-        { id: "finals3", label: "Match 3 (if needed)", date: "TBA" },
+        { id: "finals1", label: "Match 1", date: "Mar 22, 9 PM ET" },
+        { id: "finals2", label: "Match 2", date: "Mar 23, 7 PM ET" },
+        { id: "finals3", label: "Match 3 (if needed)", date: "Mar 23, 9 PM ET" },
       ],
-      finalsLabel: "Finals · Best of 3",
+      finalsLabel: "Finals · Best of 3 · Mar 22–23",
       titleLine: "wins the SoFi Cup!",
     };
     const seasonMatchOptions = (c) => [
       ...c.regular.map(m => ({ id: `${c.key}-${m.id}`, label: `${c.wagerPrefix} · ${m.date} · ${m.teams.join(" vs ")}` })),
-      ...c.semis.map(m => ({ id: `${c.key}-${m.id}`, label: [c.wagerPrefix, m.date !== "TBA" && m.date, `${m.label} (Playoff)`].filter(Boolean).join(" · ") })),
+      ...[...(c.playin || []), ...c.semis].map(m => ({ id: `${c.key}-${m.id}`, label: [c.wagerPrefix, m.date !== "TBA" && m.date, `${m.label} (Playoff)`].filter(Boolean).join(" · ") })),
       { id: `${c.key}-finals`, label: `${c.wagerPrefix} · Finals Series (Best of 3)` },
     ];
 
@@ -778,7 +795,7 @@
       };
       // Neutral pick: whoever won the previous match picks first; the season opener is chosen by hand.
       const pickerFor = (id) => {
-        const order = [...config.regular, ...config.semis].map(m => m.id);
+        const order = [...config.regular, ...(config.playin || []), ...config.semis].map(m => m.id);
         const i = order.indexOf(id);
         return results[id]?.firstPick || (i > 0 ? betWinnerOf(order[i - 1]) : null);
       };
@@ -797,6 +814,7 @@
       const score = (w, p) => { if (w) { wins[w]++; pts[w] += p; } };
       const regularPts = (m) => draftDone && wtglBetType(m.teams, picks) === "direct" ? POINTS_DIRECT : POINTS_WIN;
       config.regular.forEach(m => score(betWinnerOf(m.id), regularPts(m)));
+      (config.playin || []).forEach(m => score(betWinnerOf(m.id), POINTS_SEMI));
       config.semis.forEach(m => score(betWinnerOf(m.id), POINTS_SEMI));
       config.finals.forEach(f => score(finalsMap && results[f.id]?.winner ? finalsMap[results[f.id].winner] : null, POINTS_FINAL));
       if (champ) pts[champ] += POINTS_CHAMP;
@@ -875,6 +893,44 @@
           </>
         );
       };
+
+      // Playoff matchups aren't known in advance, so each card starts by picking its two teams.
+      const renderPickSection = (list, label) => (
+        <>
+          <SectionLabel style={{ marginTop: 24 }}>{label}</SectionLabel>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {list.map(s => {
+              const teams = teamsOf(s.id);
+              const chosen = results[s.id]?.teams || [];
+              const takenElsewhere = list.filter(x => x.id !== s.id).flatMap(x => results[x.id]?.teams || []);
+              const type = teams && draftDone ? wtglBetType(teams, picks) : null;
+              const sub = (
+                <>
+                  {[teams ? s.label : null, s.time, s.tv].filter(Boolean).join(" · ")}
+                  {teams && <button onClick={() => clearMatch(s.id)} style={{ marginLeft: 8, fontSize: 11, color: "#aaa", background: "none", border: "none", padding: 0, textDecoration: "underline" }}>change teams</button>}
+                </>
+              );
+              return (
+                <div key={s.id} style={cardStyle(s.id, true)}>
+                  {renderHeader(s.date, teams ? teams.join(" vs ") : s.label, sub, type, POINTS_SEMI, true)}
+                  {teams ? renderBet(s.id, teams, POINTS_SEMI, false) : (
+                    <>
+                      <div style={{ fontSize: 13, color: "#888", marginBottom: 10 }}>Who's playing? Tap two teams.</div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        {config.teams.map(t => {
+                          const isSel = chosen.includes(t.name);
+                          const disabled = takenElsewhere.includes(t.name);
+                          return <button key={t.name} disabled={disabled} onClick={() => toggleSemiTeam(s.id, t.name)} style={{ padding: "9px 14px", borderRadius: 20, fontFamily: "inherit", fontSize: 14, fontWeight: isSel ? 700 : 500, border: isSel ? `2px solid ${GOLD}` : "2px solid #ddd", background: isSel ? `${GOLD}18` : "#fafbfc", color: isSel ? GOLD : "#666", opacity: disabled ? 0.35 : 1, cursor: disabled ? "default" : "pointer" }}>{isSel ? "✓ " : ""}{t.name}</button>;
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      );
 
       const renderDraft = () => {
         if (draftDone) {
@@ -960,39 +1016,9 @@
               })}
             </div>
 
-            {/* PLAYOFFS - SEMIFINALS */}
-            <SectionLabel style={{ marginTop: 24 }}>{config.semisLabel}</SectionLabel>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {config.semis.map(s => {
-                const teams = teamsOf(s.id);
-                const chosen = results[s.id]?.teams || [];
-                const takenElsewhere = results[config.semis.find(x => x.id !== s.id).id]?.teams || [];
-                const type = teams && draftDone ? wtglBetType(teams, picks) : null;
-                const sub = (
-                  <>
-                    {[teams ? s.label : null, s.time, s.tv].filter(Boolean).join(" · ")}
-                    {teams && <button onClick={() => clearMatch(s.id)} style={{ marginLeft: 8, fontSize: 11, color: "#aaa", background: "none", border: "none", padding: 0, textDecoration: "underline" }}>change teams</button>}
-                  </>
-                );
-                return (
-                  <div key={s.id} style={cardStyle(s.id, true)}>
-                    {renderHeader(s.date, teams ? teams.join(" vs ") : s.label, sub, type, POINTS_SEMI, true)}
-                    {teams ? renderBet(s.id, teams, POINTS_SEMI, false) : (
-                      <>
-                        <div style={{ fontSize: 13, color: "#888", marginBottom: 10 }}>Who's playing? Tap two teams.</div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                          {config.teams.map(t => {
-                            const isSel = chosen.includes(t.name);
-                            const disabled = takenElsewhere.includes(t.name);
-                            return <button key={t.name} disabled={disabled} onClick={() => toggleSemiTeam(s.id, t.name)} style={{ padding: "9px 14px", borderRadius: 20, fontFamily: "inherit", fontSize: 14, fontWeight: isSel ? 700 : 500, border: isSel ? `2px solid ${GOLD}` : "2px solid #ddd", background: isSel ? `${GOLD}18` : "#fafbfc", color: isSel ? GOLD : "#666", opacity: disabled ? 0.35 : 1, cursor: disabled ? "default" : "pointer" }}>{isSel ? "✓ " : ""}{t.name}</button>;
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            {/* PLAYOFFS - PLAY-IN & SEMIFINALS */}
+            {(config.playin || []).length > 0 && renderPickSection(config.playin, config.playinLabel)}
+            {renderPickSection(config.semis, config.semisLabel)}
 
             {/* PLAYOFFS - FINALS */}
             <SectionLabel style={{ marginTop: 24 }}>{config.finalsLabel}</SectionLabel>
